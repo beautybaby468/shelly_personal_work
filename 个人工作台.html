@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>个人工作台</title>
+<style>
+:root{
+  --primary:#3b6ea8;--primary-l:#eaf1f9;--primary-d:#2c5582;
+  --bg:#f2f4f8;--card:#fff;--border:#d5dde9;--border-l:#eaeef5;
+  --text:#2d3748;--text-l:#718096;--text-ll:#a0aec0;
+  --green:#48bb78;--orange:#ed8936;--red:#e53e3e;--purple:#7c6fe0;
+  --inc:#16a34a;--dec:#dc2626;
+  --period:#ec4899;--period-l:#fdf2f8;
+  --radius:10px;--shadow:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+  --shadow-lg:0 4px 16px rgba(0,0,0,.08);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;font-size:15px;-webkit-font-smoothing:antialiased}
+.icon{width:18px;height:18px;fill:currentColor;flex-shrink:0}
+/* ===== B端侧边导航布局 ===== */
+.layout{display:flex;min-height:100vh}
+.sidebar{position:fixed;top:0;bottom:0;left:0;width:214px;background:var(--card);border-right:1px solid var(--border-l);display:flex;flex-direction:column;z-index:100}
+.side-logo{display:flex;align-items:center;gap:9px;padding:18px 18px 14px;font-size:17px;font-weight:700;color:var(--primary);border-bottom:1px solid var(--border-l)}
+.side-logo .icon{width:22px;height:22px}
+.side-nav{flex:1;padding:14px 10px;overflow-y:auto}
+.nav-btn{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:none;border-radius:8px;background:transparent;color:var(--text-l);font-size:14px;cursor:pointer;transition:all .15s;text-align:left;margin-bottom:2px;font-family:inherit}
+.nav-btn:hover{background:var(--primary-l);color:var(--primary)}
+.nav-btn.active{background:var(--primary-l);color:var(--primary);font-weight:600;box-shadow:inset 3px 0 0 var(--primary)}
+.nav-btn .icon{width:18px;height:18px}
+.side-foot{padding:12px 16px;border-top:1px solid var(--border-l);font-size:12px;color:var(--text-ll)}
+.side-main{margin-left:214px;flex:1;min-width:0}
+.top-bar{position:sticky;top:0;z-index:90;display:flex;align-items:center;justify-content:space-between;padding:12px 24px;background:var(--card);border-bottom:1px solid var(--border-l);gap:10px}
+.top-bar h1{font-size:18px;font-weight:700;color:var(--text)}
+.top-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.save-status{font-size:12px;color:var(--text-ll);opacity:0;transition:opacity .3s}
+.save-status.visible{opacity:1}
+.app-main{max-width:1080px;margin:0 auto;padding:16px 20px;padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+.tab-panel{display:none}
+.tab-panel.active{display:block;animation:fadeIn .25s}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* ===== Cards ===== */
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;margin-bottom:14px}
+.card-title{font-size:16px;font-weight:700;color:var(--text);margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid var(--primary-l);display:flex;align-items:center;gap:7px}
+.card-title .icon{fill:var(--primary)}
+.card-note{font-size:12px;color:var(--text-l);margin-bottom:12px;padding:8px 10px;background:var(--primary-l);border-radius:6px;line-height:1.5}
+.card-note b{color:var(--primary)}
+/* Sub-nav */
+.sub-nav{display:flex;gap:4px;margin-bottom:14px;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+.sub-btn{padding:6px 12px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text-l);font-size:13px;cursor:pointer;white-space:nowrap;transition:all .2s;display:flex;align-items:center;gap:4px}
+.sub-btn:hover{border-color:var(--primary)}
+.sub-btn.active{background:var(--primary-l);color:var(--primary);border-color:var(--primary);font-weight:600}
+.sub-panel{display:none}
+.sub-panel.active{display:block;animation:fadeIn .2s}
+/* Forms */
+.form-group{margin-bottom:12px}
+.form-label{display:block;font-size:14px;font-weight:600;color:var(--text);margin-bottom:4px}
+.form-input,.form-textarea,.form-select{width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:8px;font-size:15px;font-family:inherit;background:var(--card);color:var(--text);outline:none;transition:border-color .2s,box-shadow .2s}
+.form-input:focus,.form-textarea:focus,.form-select:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-l)}
+.form-textarea{min-height:80px;resize:vertical;line-height:1.6}
+.form-textarea.tall{min-height:120px}
+.form-textarea.code{font-family:"SF Mono","Fira Code",Consolas,Monaco,monospace;font-size:14px;min-height:120px}
+.form-row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+.form-row>.form-group{flex:1;min-width:90px}
+/* List items */
+.list-item{background:var(--card);border:1px solid var(--border-l);border-radius:8px;padding:14px;margin-bottom:10px;transition:border-color .2s}
+.list-item:hover{border-color:var(--border)}
+.li-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.li-head .form-input{flex:1}
+.li-actions{display:flex;gap:6px;flex-shrink:0}
+.char-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.char-field label{display:block;font-size:12px;font-weight:600;color:var(--text-l);margin-bottom:3px}
+.char-field .form-textarea{min-height:60px;font-size:14px}
+/* Buttons */
+.btn{padding:7px 14px;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:5px;text-decoration:none;font-family:inherit}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-d)}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text-l)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn-outline:hover{border-color:var(--primary);color:var(--primary)}
+.btn-danger{background:transparent;border:1px solid var(--border);color:var(--text-l)}
+.btn-danger:hover{border-color:var(--red);color:var(--red)}
+.btn-sm{padding:4px 10px;font-size:12px}
+.btn-add{width:100%;padding:10px;border:1.5px dashed var(--border);border-radius:8px;background:transparent;color:var(--text-l);font-size:14px;cursor:pointer;transition:all .2s;margin-bottom:12px;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:5px}
+.btn-add:hover{border-color:var(--primary);color:var(--primary);background:var(--primary-l)}
+.btn:disabled,.btn-add:disabled{opacity:.45;cursor:not-allowed}
+/* Checkbox / rows */
+.cb-wrap{display:flex;align-items:center;justify-content:center;flex-shrink:0;width:22px;height:22px}
+.cb-wrap input{width:18px;height:18px;cursor:pointer;accent-color:var(--primary)}
+.task-row,.towrite-row{display:flex;align-items:center;gap:8px}
+.task-row .form-select{flex:0 0 74px;font-size:13px;padding:6px 8px}
+.task-row .form-input,.towrite-row .form-input{flex:1}
+.is-done .form-input,.is-done .towrite-text{text-decoration:line-through;color:var(--text-ll)}
+/* Empty */
+.empty-state{text-align:center;padding:24px 12px;color:var(--text-ll);font-size:14px}
+/* ===== Calendar ===== */
+.cal-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.cal-head .cal-title{font-size:15px;font-weight:700;color:var(--text);flex:1;text-align:center}
+.cal-btn{padding:5px 10px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text-l);font-size:13px;cursor:pointer;transition:all .2s;display:flex;align-items:center}
+.cal-btn:hover{border-color:var(--primary);color:var(--primary)}
+.cal-week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:4px}
+.cal-week span{text-align:center;font-size:11px;color:var(--text-ll);font-weight:600;padding:4px 0}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:16px}
+.cal-cell{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;height:44px;border:1px solid var(--border-l);border-radius:8px;cursor:pointer;transition:all .15s;background:var(--card)}
+.cal-cell:hover{border-color:var(--primary)}
+.cal-cell.cal-empty{border:none;cursor:default;background:transparent}
+.cal-num{font-size:14px;color:var(--text);line-height:1}
+.cal-past .cal-num{color:var(--text-ll)}
+.cal-today{border-color:var(--primary);background:var(--primary-l)}
+.cal-sel{background:var(--primary);border-color:var(--primary)}
+.cal-sel .cal-num{color:#fff;font-weight:700}
+.cal-period{background:var(--period-l);border-color:var(--period)}
+.cal-period .cal-num{color:var(--period);font-weight:600}
+.cal-sel.cal-period{background:var(--period);border-color:var(--period)}
+.cal-sel.cal-period .cal-num{color:#fff}
+.cal-dot{position:absolute;bottom:5px;width:5px;height:5px;border-radius:50%;background:var(--orange)}
+.cal-dot-done{background:var(--green)}
+.cal-sel .cal-dot{background:#fff}
+.cal-dot.period-dot{right:8px;bottom:6px;background:var(--period)}
+.day-tasks-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px;flex-wrap:wrap}
+.day-tasks-head h3{font-size:14px;font-weight:700;color:var(--text)}
+.day-tasks-head .btns{display:flex;gap:6px;flex-wrap:wrap}
+.period-chip{display:inline-flex;align-items:center;gap:5px;background:var(--period-l);color:var(--period);border:1px solid var(--period);border-radius:14px;padding:3px 10px;font-size:12px;margin:0 6px 6px 0;font-weight:600}
+.period-chip button{border:none;background:none;color:var(--period);cursor:pointer;font-size:14px;line-height:1;padding:0 2px}
+.period-input-row{display:flex;gap:8px;margin-bottom:10px}
+.period-input-row .form-input{flex:1}
+.day-sum{font-size:13px;color:var(--text-l);margin-top:8px;padding:8px 10px;background:var(--border-l);border-radius:6px;text-align:center}
+.day-sum b.inc{color:var(--inc)}
+.day-sum b.dec{color:var(--dec)}
+/* ===== 记账 ===== */
+.fin-form{background:var(--border-l);border-radius:8px;padding:12px;margin-bottom:12px}
+.fin-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border-l);border-radius:8px;margin-bottom:8px;flex-wrap:wrap}
+.fin-date{font-size:13px;color:var(--text-l);flex:0 0 84px}
+.fin-cat{font-size:12px;padding:2px 8px;border-radius:10px;background:var(--primary-l);color:var(--primary);font-weight:600}
+.fin-note{flex:1;min-width:90px;font-size:13px;color:var(--text-l)}
+.fin-amt{font-size:15px;font-weight:700;flex-shrink:0}
+.fin-amt.inc{color:var(--inc)}
+.fin-amt.dec{color:var(--dec)}
+.stat-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.stat-card{text-align:center;padding:14px 8px;background:var(--border-l);border-radius:10px}
+.stat-card .stat-label{font-size:12px;color:var(--text-l);margin-bottom:4px}
+.stat-card .stat-val{font-size:20px;font-weight:700;color:var(--text)}
+.stat-card .stat-val.inc{color:var(--inc)}
+.stat-card .stat-val.dec{color:var(--dec)}
+.cat-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.cat-name{font-size:13px;color:var(--text-l);flex:0 0 44px;font-weight:600}
+.cat-track{flex:1;height:10px;background:var(--border-l);border-radius:5px;overflow:hidden}
+.cat-fill{height:100%;background:var(--primary);border-radius:5px;transition:width .3s}
+.cat-val{font-size:13px;color:var(--text);flex:0 0 100px;text-align:right}
+.month-nav{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.month-nav .cal-title{flex:1;text-align:center;font-size:15px;font-weight:700}
+/* ===== 运动 ===== */
+.chip-wrap{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{padding:7px 14px;border:1px solid var(--border);border-radius:20px;background:var(--card);color:var(--text-l);font-size:13px;cursor:pointer;transition:all .15s;font-family:inherit}
+.chip:hover{border-color:var(--primary);color:var(--primary)}
+.chip.on{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
+.plan-item{display:grid;grid-template-columns:1.4fr .6fr .9fr 1.6fr auto;gap:6px;align-items:center;padding:8px;border:1px solid var(--border-l);border-radius:8px;margin-bottom:6px}
+.plan-item .form-input{padding:6px 8px;font-size:13px}
+.plan-item .form-input.tip{font-size:12px;color:var(--text-l)}
+.plan-num{font-size:12px;color:var(--text-ll);flex-shrink:0;width:22px;text-align:center}
+.fact-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.fact-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+/* ===== 旅游 ===== */
+.gen-item{border:1px solid var(--border-l);border-radius:8px;padding:12px;margin-bottom:10px}
+.gen-head{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.gen-head .form-input{flex:1;min-width:140px}
+.gen-actions{display:flex;gap:6px;flex-shrink:0}
+.mem-item .li-head{flex-wrap:wrap}
+/* ===== Modal ===== */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.show{display:flex}
+.modal{background:var(--card);border-radius:12px;max-width:480px;width:100%;padding:24px;box-shadow:var(--shadow-lg);max-height:80vh;overflow-y:auto}
+.modal h3{font-size:17px;font-weight:700;margin-bottom:10px}
+.modal p{font-size:14px;color:var(--text-l);margin-bottom:14px;line-height:1.6}
+.modal-list{font-size:13px;color:var(--text-l);margin-bottom:14px;padding-left:0;list-style:none}
+.modal-list li{padding:3px 0}
+.modal-list .keep{color:var(--green)}
+.modal-list .clear{color:var(--red)}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+/* Toast */
+.toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(20px);background:rgba(45,55,72,.92);color:#fff;padding:8px 20px;border-radius:24px;font-size:14px;opacity:0;transition:all .3s;z-index:300;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* Responsive */
+@media(max-width:880px){
+  .layout{display:block}
+  .sidebar{position:static;width:100%;height:auto;border-right:none;border-bottom:1px solid var(--border-l)}
+  .side-logo{padding:10px 14px 8px;font-size:15px;border-bottom:none}
+  .side-nav{display:flex;overflow-x:auto;padding:6px 10px 8px;gap:4px}
+  .nav-btn{width:auto;flex-shrink:0;padding:7px 11px;font-size:13px}
+  .nav-btn.active{box-shadow:none}
+  .nav-btn span{white-space:nowrap}
+  .side-foot{display:none}
+  .side-main{margin-left:0}
+  .top-bar{padding:10px 14px}
+  .top-bar h1{font-size:16px}
+  .app-main{padding:12px;padding-bottom:calc(50px + env(safe-area-inset-bottom))}
+  .card{padding:14px}
+  .form-input,.form-textarea,.form-select{font-size:16px}
+  .char-grid{grid-template-columns:1fr}
+  .stat-cards{grid-template-columns:repeat(3,1fr);gap:6px}
+  .plan-item{grid-template-columns:1fr 1fr;grid-auto-rows:auto}
+  .plan-item .form-input.tip{grid-column:1/-1}
+  .fact-grid{grid-template-columns:1fr 1fr}
+  .fin-date{flex:0 0 70px}
+}
+</style>
+</head>
+<body>
+<!-- SVG icons -->
+<svg style="display:none">
+<symbol id="i-grid" viewBox="0 0 24 24"><path d="M4 4h6v6H4V4zm10 0h6v6h-6V4zM4 14h6v6H4v-6zm10 0h6v6h-6v-6z"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM5 5h6v6H5V5zm0 8h6v6H5v-6zm14 6h-6v-6h6v6zm0-8h-6V5h6v6z"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM5 8V6h14v2H5z"/></symbol>
+<symbol id="i-wallet" viewBox="0 0 24 24"><path d="M21 18v1c0 1.1-.9 2-2 2H5c-1.1 0-2-.9-2-2V5c0-1.1.9-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></symbol>
+<symbol id="i-run" viewBox="0 0 24 24"><path d="M13.49 5.48c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm-3.6 13.9l1-4.4 2.1 2v6h2v-7.5l-2.1-2 .6-3c1.3 1.5 3.3 2.5 5.5 2.5v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1l-5.2 2.2v4.7h2v-3.4l1.8-.7-1.6 8.1-4.9-1-.4 2 7 1.4z"/></symbol>
+<symbol id="i-plane" viewBox="0 0 24 24"><path d="M2.5 19h19v2h-19v-2zm19.57-9.36c-.21-.8-1.04-1.28-1.84-1.06L14.92 10 8.46 3.98l-1.55.5 3.89 7.31-4.9 1.29-1.85-1.45-1.16.38 2.3 4.2 1.16.38 5.13-1.35 4.1 1.35c.8.21 1.64-.29 1.85-1.09l1.74-6.7z"/></symbol>
+<symbol id="i-drop" viewBox="0 0 24 24"><path d="M17.66 8L12 2.35 6.34 8C4.78 9.56 4 11.64 4 13.64s.78 4.11 2.34 5.67 3.61 2.35 5.66 2.35 4.1-.79 5.66-2.35S20 15.64 20 13.64 19.22 9.56 17.66 8zM6 14c.01-2 .62-3.27 1.76-4.4L12 5.27l4.24 4.38C17.38 10.77 17.99 12 18 14H6z"/></symbol>
+<symbol id="i-add" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></symbol>
+<symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-13c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zm0 8c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3z"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></symbol>
+<symbol id="i-pen" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M3.5 18.49l6-6.01 4 4L22 6.92l-1.41-1.41-7.09 7.97-4-4L2 17.08z"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></symbol>
+</svg>
+
+<!-- ===== Layout ===== -->
+<div class="layout">
+  <aside class="sidebar">
+    <div class="side-logo"><svg class="icon"><use href="#i-grid"/></svg>个人工作台</div>
+    <nav class="side-nav" id="sideNav">
+      <button class="nav-btn active" data-action="switch-tab" data-tab="novel"><svg class="icon"><use href="#i-book"/></svg><span>小说灵感库</span></button>
+      <button class="nav-btn" data-action="switch-tab" data-tab="calendar"><svg class="icon"><use href="#i-cal"/></svg><span>日历日程</span></button>
+      <button class="nav-btn" data-action="switch-tab" data-tab="finance"><svg class="icon"><use href="#i-wallet"/></svg><span>记账</span></button>
+      <button class="nav-btn" data-action="switch-tab" data-tab="fitness"><svg class="icon"><use href="#i-run"/></svg><span>运动记录</span></button>
+      <button class="nav-btn" data-action="switch-tab" data-tab="travel"><svg class="icon"><use href="#i-plane"/></svg><span>旅游规划</span></button>
+    </nav>
+    <div class="side-foot">数据保存在浏览器本地<br>每次输入自动保存</div>
+  </aside>
+  <main class="side-main">
+    <header class="top-bar">
+      <h1 id="pageTitle">小说灵感库</h1>
+      <div class="top-actions">
+        <span class="save-status" id="saveStatus">已保存</span>
+        <button class="btn btn-outline btn-sm" data-action="export">导出</button>
+        <button class="btn btn-outline btn-sm" data-action="show-import">导入</button>
+        <button class="btn btn-danger btn-sm" data-action="show-reset">重置今日</button>
+      </div>
+    </header>
+
+    <div class="app-main">
+
+    <!-- ========== Novel Tab ========== -->
+    <section id="tab-novel" class="tab-panel active">
+      <div class="sub-nav" id="novelSubNav">
+        <button class="sub-btn active" data-action="switch-novel" data-sub="ideas"><svg class="icon"><use href="#i-bulb"/></svg> 脑洞碎片</button>
+        <button class="sub-btn" data-action="switch-novel" data-sub="chars"><svg class="icon"><use href="#i-target"/></svg> 人物档案</button>
+        <button class="sub-btn" data-action="switch-novel" data-sub="world"><svg class="icon"><use href="#i-book"/></svg> 世界观设定</button>
+        <button class="sub-btn" data-action="switch-novel" data-sub="plot"><svg class="icon"><use href="#i-list"/></svg> 剧情大纲</button>
+        <button class="sub-btn" data-action="switch-novel" data-sub="drafts"><svg class="icon"><use href="#i-pen"/></svg> 片段草稿</button>
+        <button class="sub-btn" data-action="switch-novel" data-sub="towrite"><svg class="icon"><use href="#i-check"/></svg> 待写清单</button>
+      </div>
+
+      <!-- 1. 脑洞碎片 -->
+      <div class="sub-panel active" id="novel-ideas">
+        <div class="card">
+          <div class="card-title"><svg class="icon"><use href="#i-bulb"/></svg>脑洞碎片</div>
+          <div class="card-note">存放一闪而过的点子、片段、对话、名场面。随时追加，不必完整。</div>
+          <button class="btn-add" data-action="add-idea"><svg class="icon"><use href="#i-add"/></svg> 添加灵感碎片</button>
+          <div id="ideasList"></div>
+        </div>
+      </div>
+
+      <!-- 2. 人物档案 -->
+      <div class="sub-panel" id="novel-chars">
+        <div class="card">
+          <div class="card-title"><svg class="icon"><use href="#i-target"/></svg>人物档案</div>
+          <div class="card-note">设定小说角色的姓名、外貌、性格、身世、人物关系、执念、弱点。</div>
+          <button class="btn-add" data-action="add-char"><svg class="icon"><use href="#i-add"/></svg> 添加人物</button>
+          <div id="charsList"></div>
+        </div>
+      </div>
+
+      <!-- 3. 世界观设定 -->
+      <div class="sub-panel" id="novel-world">
+        <div class="card">
+          <div class="card-title"><svg class="icon"><use href="#i-book"/></svg>世界观设定</div>
+          <div class="card-note">时代背景、势力划分、规则、地理、特殊能力、风俗设定。</div>
+          <div class="form-group"><label class="form-label">时代背景</label><textarea class="form-textarea" data-path="novel.worldbuilding.era" placeholder="故事发生的时代、历史背景..."></textarea></div>
+          <div class="form-group"><label class="form-label">势力划分</label><textarea class="form-textarea" data-path="novel.worldbuilding.factions" placeholder="各方势力、阵营、组织..."></textarea></div>
+          <div class="form-group"><label class="form-label">规则设定</label><textarea class="form-textarea" data-path="novel.worldbuilding.rules" placeholder="世界运转的规则、法则..."></textarea></div>
+          <div class="form-group"><label class="form-label">地理环境</label><textarea class="form-textarea" data-path="novel.worldbuilding.geography" placeholder="大陆、城市、地形..."></textarea></div>
+          <div class="form-group"><label class="form-label">特殊能力</label><textarea class="form-textarea" data-path="novel.worldbuilding.abilities" placeholder="魔法体系、武学体系、超能力..."></textarea></div>
+          <div class="form-group"><label class="form-label">风俗习惯</label><textarea class="form-textarea" data-path="novel.worldbuilding.customs" placeholder="节日、礼仪、禁忌..."></textarea></div>
+        </div>
+      </div>
+
+      <!-- 4. 剧情大纲 -->
+      <div class="sub-panel" id="novel-plot">
+        <div class="card">
+          <div class="card-title"><svg class="icon"><use href="#i-list"/></svg>剧情大纲</div>
+          <div class="card-note">主线走向、关键转折点、伏笔、分卷梗概。</div>
+          <div class="form-group"><label class="form-label">主线走向</label><textarea class="form-textarea tall" data-path="novel.plot.mainStory" placeholder="故事的主线脉络..."></textarea></div>
+          <div class="form-group"><label class="form-label">关键转折点</label><textarea class="form-textarea tall" data-path="novel.plot.turningPoints" placeholder="重要的剧情转折、高潮..."></textarea></div>
+          <div class="form-group"><label class="form-label">伏笔</label><textarea class="form-textarea tall" data-path="novel.plot.foreshadowing" placeholder="埋下的伏笔及回收计划..."></textarea></div>
+          <div class="form-group"><label class="form-label">分卷梗概</label><textarea class="form-textarea tall" data-path="novel.plot.volumeSummary" placeholder="各卷/各篇章的梗概..."></textarea></div>
+        </div>
+      </div>
+
+      <!-- 5. 片段草稿 -->
+      <div class="sub-panel" id="novel-drafts">
+        <div class="card">
+          <div class="card-title"><svg class="icon"><use href="#i-pen"/></svg>片段草稿</div>
+          <div class="card-note">未完成的段落、试写片段。写多少算多少，随时可以回来续写。</div>
+          <button class="btn-add" data-action="add-draft"><svg class="icon"><use href="#i-add"/></svg> 添加草稿</button>
+          <div id="draftsList"></div>
+        </div>
+      </div>
+
+      <!-- 6. 待写清单 -->
+      <div class="sub-panel" id="novel-towrite">
+        <div class="card">
+          <div class="card-title"><svg class="icon"><use href="#i-check"/></svg>待写清单</div>
+          <div class="card-note">想好但还没动笔的情节、场景，作为写作待办。完成后勾选即可。</div>
+          <button class="btn-add" data-action="add-towrite"><svg class="icon"><use href="#i-add"/></svg> 添加待写项</button>
+          <div id="toWriteList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== Calendar Tab ========== -->
+    <section id="tab-calendar" class="tab-panel">
+      <!-- 1. 日历 -->
+      <div class="card">
+        <div class="card-title"><svg class="icon"><use href="#i-cal"/></svg>日历</div>
+        <div class="card-note">点击日期查看/安排当天任务。橙色圆点 = 有任务，绿色圆点 = 任务全部完成，<b>粉色</b> = 经期。今天的日期之前不可添加任务，今天及以后可添加。</div>
+        <div class="cal-head">
+          <button class="cal-btn" data-action="cal-prev"><svg class="icon"><use href="#i-left"/></svg></button>
+          <div class="cal-title" id="calTitle"></div>
+          <button class="cal-btn" data-action="cal-next"><svg class="icon"><use href="#i-right"/></svg></button>
+          <button class="cal-btn cal-today-btn" data-action="cal-today">今天</button>
+        </div>
+        <div class="cal-week"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+        <div class="cal-grid" id="calGrid"></div>
+      </div>
+
+      <!-- 2. 选中日期详情 -->
+      <div class="card">
+        <div class="card-title"><svg class="icon"><use href="#i-list"/></svg>当日安排</div>
+        <div class="day-tasks-head">
+          <h3 id="dayTasksTitle"></h3>
+          <div class="btns">
+            <button class="btn btn-outline btn-sm" data-action="toggle-period"><svg class="icon"><use href="#i-drop"/></svg> <span id="periodBtnText">标记经期</span></button>
+            <button class="btn btn-primary btn-sm" id="addTaskBtn" data-action="add-task"><svg class="icon"><use href="#i-add"/></svg> 添加任务</button>
+          </div>
+        </div>
+        <div id="tasksList"></div>
+      </div>
+
+      <!-- 3. 经期记录 -->
+      <div class="card">
+        <div class="card-title"><svg class="icon"><use href="#i-drop"/></svg>经期记录</div>
+        <div class="card-note">点击日历上的日期可直接标记/取消经期；也可以手动输入日期批量添加（如 2026-08-25 或 2026-08-25,2026-08-26）。</div>
+        <div class="period-input-row">
+          <input type="text" class="form-input" id="periodInput" placeholder="输入日期，多个用英文逗号分隔">
+          <button class="btn btn-primary" data-action="add-period"><svg class="icon"><use href="#i-add"/></svg> 添加经期</button>
+        </div>
+        <div id="periodChips"></div>
+      </div>
+    </section>
+
+    <!-- ========== Finance Tab ========== -->
+    <section id="tab-finance" class="tab-panel">
+      <!-- 1. 收支日历 -->
+      <div class="card">
+        <div class="card-title"><svg class="icon"><use href="#i-cal"/></svg>收支日历</div>
+        <div class="card-note">点击日期查看当天收支，在下方快速记一笔。有记录的日子显示<b>橙色圆点</b>，可补录任意日期的记录。</div>
+        <div class="cal-head">
+          <button class="cal-btn" data-action="fin-cal-prev"><svg class="icon"><use href="#i-left"/></svg></button>
+          <div class="cal-title" id="finCalTitle"></div>
+          <button class="cal-btn" data-action="fin-cal-next"><svg class="icon"><use href="#i-right"/></svg></button>
+          <button class="cal-btn cal-today-btn" data-action="fin-cal-today">今天</button>
+        </div>
+        <div class="cal-week"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+        <div class="cal-grid" id="finCalGrid"></div>
+      </div>
+
+      <!-- 2. 当日收支 -->
+      <div class="card">
+        <div class="card-title"><svg class="icon"><use href="#i-wallet"/></svg>当日收支</div>
+        <div class="day-tasks-head">
+          <h3 id="finDayTitle"></h3>
+          <div class="btns">
+            <button class="btn btn-primary btn-sm" data-action="show-fin-quick"><svg class="icon"><use href="#i-add"/></svg> <span id="finQuickBtnText">记一笔</span></button>
+          </div>
+        </div>
+        <div class="fin-form" id="finQuickForm" style="display:none">
+          <div class="form-row">
+            <div class="form-group" style="flex:0 0 100px"><label class="form-label">类型</label><select class="form-select" id="finQType"><option value="支出">支出</option><option value="收入">收入</option></select></div>
+            <div class="form-group" style="flex:0 0 110px"><label class="form-label">金额（¥）</label><input type="number" class="form-input" id="finQAmount" placeholder="0.00" min="0" step="0.01"></div>
+            <div class="form-group" style="flex:0 0 120px"><label class="form-label">分类</label><select class="form-select" id="finQCategory"></select></div>
+            <div class="form-group"><label class="form-label">备注</label><input type="text" class="form-input" id="finQNote" placeholder="如：午饭、地铁、工资..."></div>
+          </div>
+          <button class="btn btn-primary" data-action="add-fin-quick"><svg class="icon"><use href="#i-add"/></svg> 保存这笔记录</button>
+        </div>
+        <div id="finDayList"></div>
+      </div>
+
+      <!-- 3. 全部收支记录 -->
+      <div class="card">
+        <div class="card-title"><svg class="icon"><use href="#i-wallet"/></svg>全部收支记录</div>
+        <div class="card-note">记录每日收支：日期、收支类型（收入/支出）、金额、分类、备注。收入绿色 +，支出红色 -。也可以在上方日历中选择日期快速记账。</div>
+        <div class="fin-form">
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">日期</label><input type="date" class="form-input" id="recDate"></div>
+            <div class="form-group" style="flex:0 0 100px"><label class="form-label">类型</label><select class="form-select" id="recType"><option value="支出">支出</option><option value="收入">收入</option></select></div>
+            <div class="form-group" style="flex:0 0 110px"><label class="form-label">金额（¥）</label><input type="number" class="form-input" id="recAmount" placeholder="0.00" min="0" step="0.01"></div>
+            <div class="form-group" style="flex:0 0 120px"><label class="form-label">分类</label><select class="form-select" id="recCategory"></select></div>
+            <div class="form-group"><label class="form-label">备注</label><input type="text" class="form-input" id="recNote" placeholder="如：午饭、地铁、工资..."></div>
+            <div class="form-group" style="flex:0 0 90px"><button class="btn btn-primary" data-action="add-record" style="width:100%"><svg class="icon"><use href="#i-add"/></svg> 记一笔</button></div>
+          </div>
+        </div>
+        <div id="recordsList"></div>
+      </div>
+
+      <!-- 4. 月度汇总 -->
+      <div class="card">
+        <div class="card-title"><svg class="icon"><use href="#i-chart"/></svg>月度汇总</div>
+        <div class="month-nav">
+          <button class="cal-btn" data-action="fin-prev"><svg class="icon"><use href="#i-left"/></svg></button>
+          <div class="cal-title" id="finTitle"></div>
+          <button class="cal-btn" data-action="fin-next"><svg class="icon"><use href="#i-right"/></svg></button>
+        </div>
+        <div class="stat-cards">
+          <div class="stat-card"><div class="stat-label">本月总收入</div><div class="stat-val inc" id="finIncome">¥0</div></div>
+          <div class="stat-card"><div class="stat-label">本月总支出</div><div class="stat-val dec" id="finExpense">¥0</div></div>
+          <div class="stat-card"><div class="stat-label">本月结余</div><div class="stat-val" id="finBalance">¥0</div></div>
+        </div>
+      </div>
+
+      <!-- 5. 消费分类统计 -->
+      <div class="card">
+        <div class="card-title"><svg class="icon"><use href="#i-target"/></svg>消费分类统计（支出）</div>
+        <div id="catStats"></div>
+      </div>
+
+      <!-- 6. 记账备注 -->
+      <div class="card">
+        <div class="card-title"><svg class="icon"><use href="#i-pen"/></svg>记账备注</div>
+        <div class="card-note">记录大额开销、特殊消费等需要留意的事项。</div>
+        <button class="btn-add" data-action="add-fin-note"><svg class="icon"><use href="#i-add"/></svg> 添加备注</button>
+        <div id="finNotesList"></div>
+      </div>
+    </section>
+
+    <!-- ========== Fitness Tab ========== -->
+    <section id="tab-fitness" class="tab-panel">
+      <!-- 1. 运动日历 -->
+      <div class="card">
+        <div class="card-title"><svg class="icon"><use href="#i-cal"/></svg>运动日历</div>
+        <div class="card-note">点击日期查看当天运动记录，在下方快速添加。有记录的日子显示<b>橙色圆点</b>，可补录任意日期的记录。</div>
+        <div class="cal-head">
+          <button class="cal-btn" data-action="fit-cal-prev"><svg class="icon"><use href="#i-left"/></svg></button>
+          <div class="cal-title" id="fitCalTitle"></div>
+          <button class="cal-btn" data-action="fit-cal-next"><svg class="icon"><use href="#i-right"/></svg></button>
+          <button class="cal-btn cal-today-btn" data-action="fit-cal-today">今天</button>
+        </div>
+        <div class="cal-week"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+        <div class="cal-grid" id="fitCalGrid"></div>
+      </div>
+
+      <!-- 2. 当日运动 -->
+      <div class="card">
+        <div class="card-title"><svg class="icon"><use href="#i-run"/></svg>当日运动</div>
+        <div class="day-tasks-head">
+          <h3 id="fitDayTitle"></h3>
+          <div class="btns">
+            <button class="btn btn-primary btn-sm" data-action="show-fit-quick"><svg class="icon"><use href="#i-add"/></svg> <span id="fitQuickBtnText">添加记录</span></button>
+          </div>
+        </div>
+        <div class="fin-form" id="fitQuickForm" style="display:none">
+          <div class="form-row">
+            <div class="form-group" style="flex:0 0 130px"><label class="form-label">训练部位</label><select class="form-select" id="fitQParts"><option>腿</option><option>胸</option><option>背</option><option>肩</option><option>手臂</option><option>核心</option><option>全身有氧</option><option>其他</option></select></div>
+            <div class="form-group" style="flex:0 0 100px"><label class="form-label">时长（分钟）</label><input type="number" class="form-input" id="fitQDuration" placeholder="0" min="0"></div>
+            <div class="form-group"><label class="form-label">实际完成组数次数</label><input type="text" class="form-input" id="fitQSets" placeholder="如：深蹲 4×12 完成"></div>
+          </div>
+          <div class="form-group"><label class="form-label">完成的动作</label><input type="text" class="form-input" id="fitQCompleted" placeholder="如：深蹲、卧推、平板支撑..."></div>
+          <div class="form-group"><label class="form-label">身体感受</label><textarea class="form-textarea" id="fitQFeeling" placeholder="今天练完的感觉、状态..."></textarea></div>
+          <button class="btn btn-primary" data-action="add-fit-quick"><svg class="icon"><use href="#i-add"/></svg> 保存运动记录</button>
+        </div>
+        <div id="fitDayList"></div>
+      </div>
+
+      <!-- 3. 训练选择区 -->
+      <div class="card">
+        <div class="card-title"><svg class="icon"><use href="#i-target"/></svg>训练选择区</div>
+        <div class="card-note">选择今天想训练的身体部位（可多选），点「生成训练方案」自动输出动作、组数、次数与要点。</div>
+        <div class="chip-wrap" id="partChips"></div>
+        <button class="btn btn-primary" data-action="gen-plan"><svg class="icon"><use href="#i-run"/></svg> 生成训练方案</button>
+      </div>
+
+      <!-- 4. 本次训练计划输出区 -->
+      <div class="card">
+        <div class="card-title"><svg class="icon"><use href="#i-list"/></svg>本次训练计划</div>
+        <div class="card-note">生成的训练方案，可修改动作名、组数、次数/时长、要点，自动保存。</div>
+        <button class="btn-add" data-action="add-plan-item"><svg class="icon"><use href="#i-add"/></svg> 追加动作</button>
+        <div id="planList"></div>
+      </div>
+
+      <!-- 5. 全部运动记录 -->
+      <div class="card">
+        <div class="card-title"><svg class="icon"><use href="#i-heart"/></svg>全部运动记录</div>
+        <div class="card-note">记录运动日期、训练部位、完成的动作、实际完成组数次数、身体感受。填写后点「保存记录」。也可以在上方日历中选择日期快速添加。</div>
+        <div class="fin-form">
+          <div class="form-row">
+            <div class="form-group" style="flex:0 0 150px"><label class="form-label">日期</label><input type="date" class="form-input" id="fitDate"></div>
+            <div class="form-group" style="flex:0 0 130px"><label class="form-label">训练部位</label><select class="form-select" id="fitParts"><option>腿</option><option>胸</option><option>背</option><option>肩</option><option>手臂</option><option>核心</option><option>全身有氧</option><option>其他</option></select></div>
+            <div class="form-group" style="flex:0 0 100px"><label class="form-label">时长（分钟）</label><input type="number" class="form-input" id="fitDuration" placeholder="0" min="0"></div>
+            <div class="form-group"><label class="form-label">实际完成组数次数</label><input type="text" class="form-input" id="fitSets" placeholder="如：深蹲 4×12 完成"></div>
+          </div>
+          <div class="form-group"><label class="form-label">完成的动作</label><input type="text" class="form-input" id="fitCompleted" placeholder="如：深蹲、卧推、平板支撑..."></div>
+          <div class="form-group"><label class="form-label">身体感受</label><textarea class="form-textarea" id="fitFeeling" placeholder="今天练完的感觉、状态..."></textarea></div>
+          <button class="btn btn-primary" data-action="add-fit-record"><svg class="icon"><use href="#i-add"/></svg> 保存运动记录</button>
+        </div>
+        <div id="fitRecordsList"></div>
+      </div>
+
+      <!-- 6. 运动目标 -->
+      <div class="card">
+        <div class="card-title"><svg class="icon"><use href="#i-flag"/></svg>运动目标</div>
+        <div class="form-group"><label class="form-label">短期运动目标</label><textarea class="form-textarea" data-path="fitness.goals.shortTerm" placeholder="如：本月跑步80公里、深蹲突破100kg..."></textarea></div>
+        <div class="form-group"><label class="form-label">长期运动目标</label><textarea class="form-textarea" data-path="fitness.goals.longTerm" placeholder="如：一年内完成半马、体脂降到18%..."></textarea></div>
+      </div>
+
+      <!-- 7. 运动统计 -->
+      <div class="card">
+        <div class="card-title"><svg class="icon"><use href="#i-chart"/></svg>运动统计</div>
+        <div class="stat-cards">
+          <div class="stat-card"><div class="stat-label">本周运动次数</div><div class="stat-val" id="fitWeekCount">0 次</div></div>
+          <div class="stat-card"><div class="stat-label">本月运动总时长</div><div class="stat-val" id="fitMonthMinutes">0 分钟</div></div>
+        </div>
+      </div>
+
+      <!-- 8. 运动备忘 -->
+      <div class="card">
+        <div class="card-title"><svg class="icon"><use href="#i-pen"/></svg>运动备忘</div>
+        <div class="card-note">运动注意事项、想尝试的运动项目。</div>
+        <button class="btn-add" data-action="add-fit-note"><svg class="icon"><use href="#i-add"/></svg> 添加备忘</button>
+        <div id="fitNotesList"></div>
+      </div>
+    </section>
+
+    <!-- ========== Travel Tab ========== -->
+    <section id="tab-travel" class="tab-panel">
+      <!-- 1. 旅行需求 -->
+      <div class="card">
+        <div class="card-title"><svg class="icon"><use href="#i-pin"/></svg>旅行需求</div>
+        <div class="card-note">填写想去的城市、预算、待几天，点「生成攻略」复制需求发给 WorkBuddy，我会为你生成 3 套攻略方案（高性价比省钱版 / 舒适均衡版 / 深度游玩体验版）供你挑选。</div>
+        <div class="form-group"><label class="form-label">想去的城市</label><input type="text" id="travelCity" class="form-input" placeholder="如：成都、三亚、京都..."></div>
+        <div class="form-group"><label class="form-label">预算（元）</label><input type="number" id="travelBudget" class="form-input" min="0" placeholder="如：8000"></div>
+        <div class="form-group"><label class="form-label">待几天</label><input type="number" id="travelDays" class="form-input" min="1" placeholder="如：5"></div>
+        <div class="form-group"><label class="form-label">出发地（选填）</label><input type="text" id="travelFrom" class="form-input" placeholder="如：深圳"></div>
+        <div class="row">
+          <button class="btn btn-primary" data-action="gen-travel-req"><svg class="icon"><use href="#i-bulb"/></svg> 生成攻略</button>
+        </div>
+      </div>
+
+      <!-- 2. AI 攻略方案 -->
+      <div class="card">
+        <div class="card-title"><svg class="icon"><use href="#i-list"/></svg>AI 攻略方案</div>
+        <div class="card-note">在对话中发送需求后，我会把 3 套攻略发给你（每套以 <b>【方案x · 名称】</b> 开头）。把整段内容粘贴到下方，点「解析攻略」自动拆成方案卡片；挑中喜欢的点「选用此方案」保存到【我的攻略】。</div>
+        <textarea id="parseInput" class="form-textarea tall code" placeholder="把 WorkBuddy 生成的攻略内容整段粘贴到这里，然后点「解析攻略」..."></textarea>
+        <div class="row">
+          <button class="btn btn-primary" data-action="parse-generated"><svg class="icon"><use href="#i-check"/></svg> 解析攻略</button>
+          <button class="btn btn-outline" data-action="add-generated"><svg class="icon"><use href="#i-add"/></svg> 手动添加方案</button>
+        </div>
+        <div id="generatedList"></div>
+      </div>
+
+      <!-- 3. 我的攻略 -->
+      <div class="card">
+        <div class="card-title"><svg class="icon"><use href="#i-check"/></svg>我的攻略</div>
+        <div class="card-note">把选定的方案完整行程保存到这里，可随时手动修改。</div>
+        <div class="form-group"><label class="form-label">方案名称</label><input type="text" class="form-input" data-list="travel.saved" data-id="saved" data-field="name" placeholder="如：方案2 · 舒适均衡版" value=""></div>
+        <div class="form-group"><label class="form-label">完整行程</label><textarea class="form-textarea tall code" data-list="travel.saved" data-id="saved" data-field="content" placeholder="保存的完整行程内容..."></textarea></div>
+      </div>
+    </section>
+
+    </div>
+  </main>
+</div>
+
+<!-- Reset Modal -->
+<div class="modal-overlay" id="resetModal">
+  <div class="modal">
+    <h3>确认重置今日数据</h3>
+    <p>此操作将清空「今天」的以下数据，不可撤销：</p>
+    <ul class="modal-list">
+      <li class="clear">今天日期的日历任务</li>
+      <li class="clear">今天日期的收支记录</li>
+      <li class="clear">今天日期的运动记录</li>
+    </ul>
+    <p style="margin:0">以下数据将保留：</p>
+    <ul class="modal-list">
+      <li class="keep">小说灵感库全部内容</li>
+      <li class="keep">经期记录</li>
+      <li class="keep">记账备注 / 月度汇总与分类统计</li>
+      <li class="keep">运动目标、训练方案、运动备忘</li>
+      <li class="keep">旅游规划（旅行需求、攻略方案）</li>
+    </ul>
+    <div class="modal-actions">
+      <button class="btn btn-outline" data-action="cancel-reset">取消</button>
+      <button class="btn btn-danger" data-action="confirm-reset" style="background:var(--red);color:#fff;border-color:var(--red)">确认重置</button>
+    </div>
+  </div>
+</div>
+
+<!-- Import Modal -->
+<div class="modal-overlay" id="importModal">
+  <div class="modal">
+    <h3>导入数据恢复</h3>
+    <p>选择之前导出的 JSON 备份文件，或直接粘贴 JSON 数据。导入将覆盖当前数据。</p>
+    <label class="btn btn-outline" style="margin-bottom:12px;cursor:pointer">
+      选择 JSON 文件
+      <input type="file" accept=".json" id="importFile" style="display:none">
+    </label>
+    <textarea id="importTextarea" class="form-textarea" style="min-height:120px;font-family:monospace;font-size:13px" placeholder='或在此粘贴 JSON 数据...'></textarea>
+    <div class="modal-actions">
+      <button class="btn btn-outline" data-action="cancel-import">取消</button>
+      <button class="btn btn-primary" data-action="confirm-import">确认导入</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+var KEY='wb_personal_workspace_v1';
+var D=null;
+var saveTimer=0,toastTimer=0;
+var CAL={y:0,m:0,sel:''};
+var CAL_FIN={y:0,m:0,sel:''};
+var CAL_FIT={y:0,m:0,sel:''};
+var FIN={y:0,m:0};
+
+/* ---- Default data ---- */
+function defaults(){
+return{
+  novel:{ideas:[],characters:[],worldbuilding:{era:'',factions:'',rules:'',geography:'',abilities:'',customs:''},plot:{mainStory:'',turningPoints:'',foreshadowing:'',volumeSummary:''},drafts:[],toWrite:[]},
+  schedule:{todayPlan:[],periodDates:[]},
+  finance:{records:[],notes:[]},
+  fitness:{parts:[],plan:[],records:[],goals:{shortTerm:'',longTerm:''},notes:[]},
+  travel:{need:{city:'',budget:'',days:'',from:''},generated:[],saved:{name:'',content:''}}
+};}
+
+/* ---- Utils ---- */
+function genId(){return Date.now().toString(36)+Math.random().toString(36).substr(2,6)}
+function pad2(n){return n<10?'0'+n:''+n}
+function todayStr(){var d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())}
+function fmtYMD(y,m,d){return y+'-'+pad2(m+1)+'-'+pad2(d)}
+function taskDate(t){return t.date||todayStr()}
+function esc(s){if(!s)return'';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+function num(s){var n=parseFloat(s);return isNaN(n)?0:n}
+function getByPath(o,p){return p.split('.').reduce(function(x,k){return(x&&typeof x==='object')?x[k]:undefined},o)}
+function setByPath(o,p,v){var ks=p.split('.');var c=o;for(var i=0;i<ks.length-1;i++){if(!c[ks[i]]||typeof c[ks[i]]!=='object')c[ks[i]]={};c=c[ks[i]]}c[ks[ks.length-1]]=v}
+function deepMerge(dst,src){
+  if(!src)return dst;
+  for(var k in src){
+    if(Array.isArray(src[k]))dst[k]=src[k];
+    else if(typeof src[k]==='object'&&src[k]!==null){if(!dst[k]||typeof dst[k]!=='object')dst[k]={};deepMerge(dst[k],src[k])}
+    else dst[k]=src[k];
+  }
+  return dst;
+}
+
+/* ---- Storage ---- */
+function load(){try{var s=localStorage.getItem(KEY);if(s){D=deepMerge(defaults(),JSON.parse(s))}else{D=defaults()}}catch(e){D=defaults()}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D));var el=document.getElementById('saveStatus');if(el){el.textContent='已保存';el.classList.add('visible');clearTimeout(saveTimer);saveTimer=setTimeout(function(){el.classList.remove('visible')},1500)}}catch(e){}}
+function toast(msg){var el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.classList.remove('show')},2200)}
+
+/* ---- Navigation ---- */
+var PAGE_TITLES={novel:'小说灵感库',calendar:'日历日程',finance:'记账',fitness:'运动记录',travel:'旅游规划'};
+function switchTab(name){document.querySelectorAll('#sideNav .nav-btn').forEach(function(b){b.classList.toggle('active',b.dataset.tab===name)});document.querySelectorAll('.tab-panel').forEach(function(p){p.classList.toggle('active',p.id==='tab-'+name)});var t=document.getElementById('pageTitle');if(t)t.textContent=PAGE_TITLES[name]||'';window.scrollTo(0,0)}
+function switchNovel(name){document.querySelectorAll('#novelSubNav .sub-btn').forEach(function(b){b.classList.toggle('active',b.dataset.sub===name)});document.querySelectorAll('#tab-novel .sub-panel').forEach(function(p){p.classList.toggle('active',p.id==='novel-'+name)})}
+
+/* ---- Form values ---- */
+function loadFormValues(){document.querySelectorAll('[data-path]').forEach(function(el){var v=getByPath(D,el.dataset.path);if(v!==undefined&&v!==null)el.value=v;else el.value=''})}
+
+/* ---- Render: Novel ---- */
+function ideaHTML(item){return'<div class="list-item" data-id="'+item.id+'"><div class="li-head"><input type="text" class="form-input" data-list="novel.ideas" data-id="'+item.id+'" data-field="title" placeholder="灵感标题" value="'+esc(item.title)+'"><button class="btn btn-danger btn-sm" data-action="del-idea" data-id="'+item.id+'">删除</button></div><textarea class="form-textarea" data-list="novel.ideas" data-id="'+item.id+'" data-field="content" placeholder="详细描述这个灵感...">'+esc(item.content)+'</textarea></div>'}
+function renderIdeas(){var c=document.getElementById('ideasList');var items=D.novel.ideas;c.innerHTML=items.length?items.map(ideaHTML).join(''):'<div class="empty-state">暂无灵感碎片<br>点击上方按钮添加</div>'}
+function addIdea(){var item={id:genId(),title:'',content:''};D.novel.ideas.push(item);save();var c=document.getElementById('ideasList');if(D.novel.ideas.length===1)c.innerHTML='';c.insertAdjacentHTML('beforeend',ideaHTML(item));c.lastElementChild.querySelector('input').focus()}
+function delIdea(id){D.novel.ideas=D.novel.ideas.filter(function(x){return x.id!==id});save();renderIdeas()}
+
+function charHTML(item){var f=function(field,label,ph){return'<div class="char-field"><label>'+label+'</label><textarea class="form-textarea" data-list="novel.characters" data-id="'+item.id+'" data-field="'+field+'" placeholder="'+ph+'">'+esc(item[field]||'')+'</textarea></div>'};return'<div class="list-item" data-id="'+item.id+'"><div class="li-head"><input type="text" class="form-input" data-list="novel.characters" data-id="'+item.id+'" data-field="name" placeholder="角色姓名" value="'+esc(item.name)+'"><button class="btn btn-danger btn-sm" data-action="del-char" data-id="'+item.id+'">删除</button></div><div class="char-grid">'+f('appearance','外貌','外貌描述...')+f('personality','性格','性格特点...')+f('background','身世','身世背景...')+f('relationships','人物关系','与其他角色的关系...')+f('obsession','执念','执念/目标...')+f('weakness','弱点','弱点/缺陷...')+'</div></div>'}
+function renderChars(){var c=document.getElementById('charsList');var items=D.novel.characters;c.innerHTML=items.length?items.map(charHTML).join(''):'<div class="empty-state">暂无人物档案<br>点击上方按钮添加</div>'}
+function addChar(){var item={id:genId(),name:'',appearance:'',personality:'',background:'',relationships:'',obsession:'',weakness:''};D.novel.characters.push(item);save();var c=document.getElementById('charsList');if(D.novel.characters.length===1)c.innerHTML='';c.insertAdjacentHTML('beforeend',charHTML(item));c.lastElementChild.querySelector('input').focus()}
+function delChar(id){D.novel.characters=D.novel.characters.filter(function(x){return x.id!==id});save();renderChars()}
+
+function draftHTML(item){return'<div class="list-item" data-id="'+item.id+'"><div class="li-head"><input type="text" class="form-input" data-list="novel.drafts" data-id="'+item.id+'" data-field="title" placeholder="片段标题" value="'+esc(item.title)+'"><button class="btn btn-danger btn-sm" data-action="del-draft" data-id="'+item.id+'">删除</button></div><textarea class="form-textarea tall" data-list="novel.drafts" data-id="'+item.id+'" data-field="content" placeholder="写下你的片段草稿...">'+esc(item.content)+'</textarea></div>'}
+function renderDrafts(){var c=document.getElementById('draftsList');var items=D.novel.drafts;c.innerHTML=items.length?items.map(draftHTML).join(''):'<div class="empty-state">暂无片段草稿<br>点击上方按钮添加</div>'}
+function addDraft(){var item={id:genId(),title:'',content:''};D.novel.drafts.push(item);save();var c=document.getElementById('draftsList');if(D.novel.drafts.length===1)c.innerHTML='';c.insertAdjacentHTML('beforeend',draftHTML(item));c.lastElementChild.querySelector('input').focus()}
+function delDraft(id){D.novel.drafts=D.novel.drafts.filter(function(x){return x.id!==id});save();renderDrafts()}
+
+function toWriteHTML(item){return'<div class="list-item '+(item.done?'is-done':'')+'" data-id="'+item.id+'"><div class="towrite-row"><label class="cb-wrap"><input type="checkbox" data-action="toggle-towrite" data-id="'+item.id+'"'+(item.done?' checked':'')+'></label><input type="text" class="form-input towrite-text" data-list="novel.toWrite" data-id="'+item.id+'" data-field="text" placeholder="待写内容..." value="'+esc(item.text)+'"><button class="btn btn-danger btn-sm" data-action="del-towrite" data-id="'+item.id+'">删除</button></div></div>'}
+function renderToWrite(){var c=document.getElementById('toWriteList');var items=D.novel.toWrite;c.innerHTML=items.length?items.map(toWriteHTML).join(''):'<div class="empty-state">暂无待写项<br>点击上方按钮添加</div>'}
+function addToWrite(){var item={id:genId(),text:'',done:false};D.novel.toWrite.push(item);save();var c=document.getElementById('toWriteList');if(D.novel.toWrite.length===1)c.innerHTML='';c.insertAdjacentHTML('beforeend',toWriteHTML(item));c.lastElementChild.querySelector('.towrite-text').focus()}
+function delToWrite(id){D.novel.toWrite=D.novel.toWrite.filter(function(x){return x.id!==id});save();renderToWrite()}
+function toggleToWrite(id,checked){var item=D.novel.toWrite.find(function(x){return x.id===id});if(item){item.done=checked;save();var el=document.querySelector('#toWriteList [data-id="'+id+'"]');if(el)el.classList.toggle('is-done',checked)}}
+
+/* ---- Render: Calendar ---- */
+function taskHTML(item){return'<div class="list-item '+(item.done?'is-done':'')+'" data-id="'+item.id+'"><div class="task-row"><label class="cb-wrap"><input type="checkbox" data-action="toggle-task" data-id="'+item.id+'"'+(item.done?' checked':'')+'></label><select class="form-select" data-list="schedule.todayPlan" data-id="'+item.id+'" data-field="category"><option value="写作"'+(item.category==='写作'?' selected':'')+'>写作</option><option value="刷题"'+(item.category==='刷题'?' selected':'')+'>刷题</option><option value="生活"'+(item.category==='生活'?' selected':'')+'>生活</option><option value="运动"'+(item.category==='运动'?' selected':'')+'>运动</option></select><input type="text" class="form-input" data-list="schedule.todayPlan" data-id="'+item.id+'" data-field="text" placeholder="任务内容..." value="'+esc(item.text)+'"><button class="btn btn-danger btn-sm" data-action="del-task" data-id="'+item.id+'">删除</button></div></div>'}
+function renderCalendar(){
+  var grid=document.getElementById('calGrid');if(!grid)return;
+  var y=CAL.y,m=CAL.m;
+  var lead=(new Date(y,m,1).getDay()+6)%7;
+  var days=new Date(y,m+1,0).getDate();
+  var today=todayStr();
+  var byDate={};
+  D.schedule.todayPlan.forEach(function(t){var d=taskDate(t);if(!byDate[d])byDate[d]={total:0,done:0};byDate[d].total++;if(t.done)byDate[d].done++});
+  var periodSet={};D.schedule.periodDates.forEach(function(d){periodSet[d]=true});
+  document.getElementById('calTitle').textContent=y+'年'+(m+1)+'月';
+  var h='';
+  for(var i=0;i<lead;i++)h+='<div class="cal-cell cal-empty"></div>';
+  for(var d=1;d<=days;d++){
+    var ds=fmtYMD(y,m,d);
+    var cls='cal-cell';
+    if(ds<today)cls+=' cal-past';
+    if(ds===today)cls+=' cal-today';
+    if(ds===CAL.sel)cls+=' cal-sel';
+    if(periodSet[ds])cls+=' cal-period';
+    var has=byDate[ds],dot='';
+    if(has)dot=has.done===has.total?'<span class="cal-dot cal-dot-done"></span>':'<span class="cal-dot"></span>';
+    h+='<div class="'+cls+'" data-action="cal-select" data-date="'+ds+'"><span class="cal-num">'+d+'</span>'+dot+'</div>';
+  }
+  grid.innerHTML=h;
+}
+function renderDayTasks(){
+  var c=document.getElementById('tasksList');if(!c)return;
+  var sel=CAL.sel;
+  var items=D.schedule.todayPlan.filter(function(t){return taskDate(t)===sel});
+  var p=sel.split('-');
+  var label=(+p[1])+'月'+(+p[2])+'日';
+  if(sel===todayStr())label+='（今天）';
+  var title=document.getElementById('dayTasksTitle');if(title)title.textContent=label+' 计划';
+  c.innerHTML=items.length?items.map(taskHTML).join(''):'<div class="empty-state">'+label+' 还没有安排任务'+(sel<todayStr()?'<br>过去的日期不能添加任务':'<br>点击右上角「添加任务」为这天添加')+'</div>';
+  var btn=document.getElementById('addTaskBtn');
+  if(btn)btn.disabled=sel<todayStr();
+  var pt=document.getElementById('periodBtnText');
+  if(pt)pt.textContent=(D.schedule.periodDates.indexOf(sel)>=0)?'取消经期':'标记经期';
+}
+function calNav(dir){var y=CAL.y,m=CAL.m+dir;if(m<0){m=11;y--}if(m>11){m=0;y++}CAL.y=y;CAL.m=m;renderCalendar()}
+function calToday(){var d=new Date();CAL.y=d.getFullYear();CAL.m=d.getMonth();CAL.sel=todayStr();renderCalendar();renderDayTasks()}
+function selectDate(ds){CAL.sel=ds;renderCalendar();renderDayTasks()}
+function addTask(){
+  var today=todayStr();
+  if(CAL.sel<today){toast('过去的日期不能添加任务');return}
+  var item={id:genId(),text:'',category:'写作',done:false,date:CAL.sel};D.schedule.todayPlan.push(item);save();renderCalendar();renderDayTasks();var el=document.querySelector('#tasksList [data-id="'+item.id+'"] .form-input');if(el)el.focus();
+}
+function delTask(id){D.schedule.todayPlan=D.schedule.todayPlan.filter(function(x){return x.id!==id});save();renderCalendar();renderDayTasks()}
+function toggleTask(id,checked){var item=D.schedule.todayPlan.find(function(x){return x.id===id});if(item){item.done=checked;save();var el=document.querySelector('#tasksList [data-id="'+id+'"]');if(el)el.classList.toggle('is-done',checked);renderCalendar()}}
+function togglePeriod(){
+  var ds=CAL.sel;
+  var idx=D.schedule.periodDates.indexOf(ds);
+  if(idx>=0){D.schedule.periodDates.splice(idx,1);toast('已取消 '+ds+' 的经期标记')}
+  else{D.schedule.periodDates.push(ds);toast('已标记 '+ds+' 为经期')}
+  save();renderCalendar();renderDayTasks();renderPeriodChips();
+}
+function addPeriodInput(){
+  var input=document.getElementById('periodInput');
+  var raw=(input.value||'').trim();
+  if(!raw){toast('请输入日期，如 2026-08-25');return}
+  var parts=raw.split(/[,，\s]+/);var added=0;
+  parts.forEach(function(s){
+    s=s.trim();
+    if(/^\d{4}-\d{2}-\d{2}$/.test(s)){
+      if(D.schedule.periodDates.indexOf(s)<0){D.schedule.periodDates.push(s);added++}
+    }else{toast('格式有误：'+s+'（应为 2026-08-25）')}
+  });
+  if(added){save();renderCalendar();renderDayTasks();renderPeriodChips();toast('已添加 '+added+' 个经期日期')}
+  input.value='';
+}
+function renderPeriodChips(){
+  var c=document.getElementById('periodChips');if(!c)return;
+  var arr=D.schedule.periodDates.slice().sort();
+  c.innerHTML=arr.length?arr.map(function(d){return'<span class="period-chip">'+d+'<button data-action="del-period" data-date="'+d+'">×</button></span>'}).join(''):'<div class="empty-state">暂无经期记录<br>点击日历日期标记，或在上方输入日期</div>';
+}
+function delPeriod(ds){var idx=D.schedule.periodDates.indexOf(ds);if(idx>=0){D.schedule.periodDates.splice(idx,1);save();renderCalendar();renderDayTasks();renderPeriodChips();toast('已删除 '+ds+' 的经期标记')}}
+
+/* ---- 通用日历渲染（记账/运动复用） ---- */
+function renderCalCommon(key,gridId,titleId,cal,dotFn){
+  var grid=document.getElementById(gridId);if(!grid)return;
+  var y=cal.y,m=cal.m;
+  var lead=(new Date(y,m,1).getDay()+6)%7;
+  var days=new Date(y,m+1,0).getDate();
+  var today=todayStr();
+  var title=document.getElementById(titleId);if(title)title.textContent=y+'年'+(m+1)+'月';
+  var h='';
+  for(var i=0;i<lead;i++)h+='<div class="cal-cell cal-empty"></div>';
+  for(var d=1;d<=days;d++){
+    var ds=fmtYMD(y,m,d);
+    var cls='cal-cell';
+    if(ds<today)cls+=' cal-past';
+    if(ds===today)cls+=' cal-today';
+    if(ds===cal.sel)cls+=' cal-sel';
+    var dot=dotFn&&dotFn(ds)?'<span class="cal-dot"></span>':'';
+    h+='<div class="'+cls+'" data-action="'+key+'-select" data-date="'+ds+'"><span class="cal-num">'+d+'</span>'+dot+'</div>';
+  }
+  grid.innerHTML=h;
+}
+function calNavCommon(cal,dir){var y=cal.y,m=cal.m+dir;if(m<0){m=11;y--}if(m>11){m=0;y++}cal.y=y;cal.m=m}
+
+/* ---- Render: 记账日历 ---- */
+function renderFinCalendar(){renderCalCommon('fin-cal','finCalGrid','finCalTitle',CAL_FIN,function(ds){return D.finance.records.some(function(r){return r.date===ds})})}
+function finCalNav(dir){calNavCommon(CAL_FIN,dir);renderFinCalendar()}
+function finCalToday(){var d=new Date();CAL_FIN.y=d.getFullYear();CAL_FIN.m=d.getMonth();CAL_FIN.sel=todayStr();renderFinCalendar();renderDayFin()}
+function finSelectDate(ds){CAL_FIN.sel=ds;renderFinCalendar();renderDayFin()}
+function renderDayFin(){
+  var c=document.getElementById('finDayList');if(!c)return;
+  var sel=CAL_FIN.sel;if(!sel){c.innerHTML='';return}
+  var items=D.finance.records.filter(function(r){return r.date===sel});
+  var p=sel.split('-');
+  var label=(+p[1])+'月'+(+p[2])+'日';
+  if(sel===todayStr())label+='（今天）';
+  var title=document.getElementById('finDayTitle');if(title)title.textContent=label+' 收支';
+  if(items.length){
+    var inc=0,exp=0;
+    items.forEach(function(r){if(r.type==='收入')inc+=num(r.amount);else exp+=num(r.amount)});
+    var sum='<div class="day-sum">当日收入 <b class="inc">+¥'+inc.toFixed(2)+'</b>　支出 <b class="dec">−¥'+exp.toFixed(2)+'</b>　结余 <b>'+(inc-exp>=0?'+':'−')+'¥'+Math.abs(inc-exp).toFixed(2)+'</b></div>';
+    c.innerHTML=items.map(finItemHTML).join('')+sum;
+  }else{
+    c.innerHTML='<div class="empty-state">'+label+' 暂无收支记录<br>点击右上角「记一笔」为这天添加</div>';
+  }
+}
+function fillQuickCats(){
+  var sel=document.getElementById('finQCategory');if(!sel)return;
+  var isInc=document.getElementById('finQType').value==='收入';
+  sel.innerHTML=(isInc?INC_CATS:EXP_CATS).map(function(c){return'<option>'+c+'</option>'}).join('');
+}
+function toggleFinQuick(){
+  var f=document.getElementById('finQuickForm');if(!f)return;
+  var shown=f.style.display!=='none';
+  f.style.display=shown?'none':'block';
+  var t=document.getElementById('finQuickBtnText');if(t)t.textContent=shown?'记一笔':'收起表单';
+  if(!shown){fillQuickCats();var a=document.getElementById('finQAmount');if(a)a.focus()}
+}
+function addFinQuick(){
+  var ds=CAL_FIN.sel;if(!ds){toast('请先在日历中选择日期');return}
+  var type=document.getElementById('finQType').value;
+  var amount=num(document.getElementById('finQAmount').value);
+  var category=document.getElementById('finQCategory').value;
+  var note=document.getElementById('finQNote').value.trim();
+  if(amount<=0){toast('请输入正确的金额');return}
+  D.finance.records.push({id:genId(),date:ds,type:type,amount:amount,category:category,note:note});
+  save();renderFinCalendar();renderDayFin();renderRecords();renderFinance();
+  document.getElementById('finQAmount').value='';document.getElementById('finQNote').value='';
+  toast('已记录：'+type+' ¥'+amount.toFixed(2)+'（'+ds+'）');
+}
+
+/* ---- Render: 运动日历 ---- */
+function renderFitCalendar(){renderCalCommon('fit-cal','fitCalGrid','fitCalTitle',CAL_FIT,function(ds){return D.fitness.records.some(function(r){return r.date===ds})})}
+function fitCalNav(dir){calNavCommon(CAL_FIT,dir);renderFitCalendar()}
+function fitCalToday(){var d=new Date();CAL_FIT.y=d.getFullYear();CAL_FIT.m=d.getMonth();CAL_FIT.sel=todayStr();renderFitCalendar();renderDayFit()}
+function fitSelectDate(ds){CAL_FIT.sel=ds;renderFitCalendar();renderDayFit()}
+function renderDayFit(){
+  var c=document.getElementById('fitDayList');if(!c)return;
+  var sel=CAL_FIT.sel;if(!sel){c.innerHTML='';return}
+  var items=D.fitness.records.filter(function(r){return r.date===sel});
+  var p=sel.split('-');
+  var label=(+p[1])+'月'+(+p[2])+'日';
+  if(sel===todayStr())label+='（今天）';
+  var title=document.getElementById('fitDayTitle');if(title)title.textContent=label+' 运动';
+  c.innerHTML=items.length?items.map(fitRecordHTML).join(''):'<div class="empty-state">'+label+' 暂无运动记录<br>点击右上角「添加记录」为这天添加</div>';
+}
+function toggleFitQuick(){
+  var f=document.getElementById('fitQuickForm');if(!f)return;
+  var shown=f.style.display!=='none';
+  f.style.display=shown?'none':'block';
+  var t=document.getElementById('fitQuickBtnText');if(t)t.textContent=shown?'添加记录':'收起表单';
+  if(!shown){var a=document.getElementById('fitQDuration');if(a)a.focus()}
+}
+function addFitQuick(){
+  var ds=CAL_FIT.sel;if(!ds){toast('请先在日历中选择日期');return}
+  var parts=document.getElementById('fitQParts').value;
+  var duration=document.getElementById('fitQDuration').value;
+  var sets=document.getElementById('fitQSets').value.trim();
+  var completed=document.getElementById('fitQCompleted').value.trim();
+  var feeling=document.getElementById('fitQFeeling').value.trim();
+  D.fitness.records.push({id:genId(),date:ds,parts:parts,duration:duration,sets:sets,completed:completed,feeling:feeling});
+  save();renderFitCalendar();renderDayFit();renderFitRecords();renderFitStats();
+  document.getElementById('fitQDuration').value='';document.getElementById('fitQSets').value='';document.getElementById('fitQCompleted').value='';document.getElementById('fitQFeeling').value='';
+  toast('运动记录已保存（'+ds+'）');
+}
+
+/* ---- Render: Finance ---- */
+var EXP_CATS=['餐饮','交通','购物','娱乐','其他'];
+var INC_CATS=['工资','奖金','理财','其他收入'];
+function fillRecCategory(){
+  var sel=document.getElementById('recCategory');if(!sel)return;
+  var isInc=document.getElementById('recType').value==='收入';
+  var cats=isInc?INC_CATS:EXP_CATS;
+  sel.innerHTML=cats.map(function(c){return'<option>'+c+'</option>'}).join('');
+}
+function finNav(dir){var y=FIN.y,m=FIN.m+dir;if(m<0){m=11;y--}if(m>11){m=0;y++}FIN.y=y;FIN.m=m;renderFinance()}
+function finMonthRecords(){return D.finance.records.filter(function(r){var p=(r.date||'').split('-');return p.length>=2&&(+p[0])===FIN.y&&(+p[1])===FIN.m+1})}
+function renderFinance(){
+  var t=document.getElementById('finTitle');if(t)t.textContent=FIN.y+'年'+(FIN.m+1)+'月';
+  var recs=finMonthRecords();
+  var income=0,expense=0;
+  recs.forEach(function(r){if(r.type==='收入')income+=num(r.amount);else expense+=num(r.amount)});
+  function fmt(n){return'¥'+n.toFixed(2)}
+  var ei=document.getElementById('finIncome');if(ei)ei.textContent=fmt(income);
+  var ee=document.getElementById('finExpense');if(ee)ee.textContent=fmt(expense);
+  var eb=document.getElementById('finBalance');if(eb){eb.textContent=fmt(income-expense);eb.className='stat-val'+(income-expense>=0?' inc':' dec')}
+  /* 分类统计 */
+  var cc=document.getElementById('catStats');if(cc){
+    var sums={};EXP_CATS.forEach(function(c){sums[c]=0});
+    recs.forEach(function(r){if(r.type!=='收入'&&sums[r.category]!==undefined)sums[r.category]+=num(r.amount)});
+    var total=EXP_CATS.reduce(function(a,c){return a+sums[c]},0);
+    var h='';
+    if(total<=0){h='<div class="empty-state">本月暂无支出记录</div>'}
+    else{EXP_CATS.forEach(function(c){
+      var v=sums[c],pct=total>0?Math.round(v/total*100):0;
+      h+='<div class="cat-row"><span class="cat-name">'+c+'</span><div class="cat-track"><div class="cat-fill" style="width:'+pct+'%"></div></div><span class="cat-val">¥'+v.toFixed(2)+'（'+pct+'%）</span></div>';
+    });}
+    cc.innerHTML=h;
+  }
+}
+function finItemHTML(r){
+  var p=(r.date||'').split('-');
+  var d=p.length===3?(+p[1])+'月'+(+p[2])+'日':r.date;
+  var amt=(r.type==='收入'?'+':'−')+'¥'+num(r.amount).toFixed(2);
+  return'<div class="fin-item" data-id="'+r.id+'"><span class="fin-date">'+esc(d)+'</span><span class="fin-cat">'+esc(r.category||'')+'</span><span class="fin-note">'+esc(r.note||'')+'</span><span class="fin-amt '+(r.type==='收入'?'inc':'dec')+'">'+amt+'</span><button class="btn btn-danger btn-sm" data-action="del-record" data-id="'+r.id+'">删除</button></div>';
+}
+function renderRecords(){
+  var c=document.getElementById('recordsList');if(!c)return;
+  var items=D.finance.records.slice().sort(function(a,b){return(b.date||'').localeCompare(a.date||'')});
+  c.innerHTML=items.length?items.map(finItemHTML).join(''):'<div class="empty-state">暂无收支记录<br>在上方填写并点「记一笔」</div>';
+}
+function addRecord(){
+  var date=document.getElementById('recDate').value;
+  var type=document.getElementById('recType').value;
+  var amount=num(document.getElementById('recAmount').value);
+  var category=document.getElementById('recCategory').value;
+  var note=document.getElementById('recNote').value.trim();
+  if(!date){toast('请选择日期');return}
+  if(amount<=0){toast('请输入正确的金额');return}
+  D.finance.records.push({id:genId(),date:date,type:type,amount:amount,category:category,note:note});
+  save();renderRecords();renderFinance();
+  document.getElementById('recAmount').value='';document.getElementById('recNote').value='';
+  toast('已记录：'+type+' ¥'+amount.toFixed(2));
+}
+function delRecord(id){D.finance.records=D.finance.records.filter(function(x){return x.id!==id});save();renderRecords();renderFinance();renderFinCalendar();renderDayFin()}
+function finNoteHTML(item){return'<div class="list-item" data-id="'+item.id+'"><div class="li-head"><input type="text" class="form-input" data-list="finance.notes" data-id="'+item.id+'" data-field="content" placeholder="备注内容，如：8月购物超支、大额开销说明..." value="'+esc(item.content)+'"><button class="btn btn-danger btn-sm" data-action="del-fin-note" data-id="'+item.id+'">删除</button></div></div>'}
+function renderFinNotes(){var c=document.getElementById('finNotesList');var items=D.finance.notes;c.innerHTML=items.length?items.map(finNoteHTML).join(''):'<div class="empty-state">暂无备注</div>'}
+function addFinNote(){var item={id:genId(),content:''};D.finance.notes.push(item);save();var c=document.getElementById('finNotesList');if(D.finance.notes.length===1)c.innerHTML='';c.insertAdjacentHTML('beforeend',finNoteHTML(item));c.lastElementChild.querySelector('input').focus()}
+function delFinNote(id){D.finance.notes=D.finance.notes.filter(function(x){return x.id!==id});save();renderFinNotes()}
+
+/* ---- Render: Fitness ---- */
+var PARTS=['腿','胸','背','肩','手臂','核心','全身有氧'];
+var PLAN_LIB={
+ '腿':[['深蹲','4×12','膝盖与脚尖同向，下蹲到大腿平行'],['罗马尼亚硬拉','4×10','背部挺直，感受大腿后侧拉伸'],['箭步蹲','3×12/侧','重心垂直下压，膝盖不内扣'],['腿举','3×15','脚掌踩稳，下放不锁死膝盖'],['站姿提踵','4×15','顶峰收缩1秒，慢放']],
+ '胸':[['杠铃卧推','4×8-10','肩胛收紧，杠铃落至下胸'],['上斜哑铃卧推','4×10','手肘45度，上胸发力'],['双杠臂屈伸','3×12','身体前倾，下至肩略低于肘'],['绳索夹胸','3×15','肘微屈固定，向中夹紧'],['俯卧撑','3×力竭','身体一条直线，全程控制']],
+ '背':[['引体向上','4×8','肩胛先下沉，避免晃动'],['杠铃划船','4×10','俯身45度，划至腹部'],['高位下拉','4×12','握宽于肩，拉至上胸'],['坐姿划船','3×12','挺胸收肘，挤压肩胛'],['面拉','3×15','拉向眉心，外旋肩部']],
+ '肩':[['坐姿哑铃推举','4×10','腰背贴实，垂直上推'],['哑铃侧平举','4×15','肘微屈，小重量慢放'],['前平举','3×12','避免耸肩，控制离心'],['反向飞鸟','3×15','俯身45度，向后打开'],['直立划船','3×12','拉至胸部，肘高于腕']],
+ '手臂':[['杠铃弯举','4×10','大臂固定，避免借力甩动'],['哑铃锤式弯举','3×12','掌心相对，中立握'],['绳索下压','4×12','肘部夹紧，压至腿侧'],['仰卧臂屈伸','3×12','肘尖朝上，下放至额前'],['集中弯举','3×15','顶峰收缩2秒，慢放']],
+ '核心':[['平板支撑','3×60秒','臀腹收紧，臀部不塌不翘'],['卷腹','4×15','下背贴地，卷起而非起身'],['俄罗斯转体','3×20','脚跟轻放，旋转带动躯干'],['悬垂举腿','3×12','腿伸直控制，不借摆动'],['鸟狗式','3×12/侧','核心稳定，手脚缓慢伸展']],
+ '全身有氧':[['开合跳','3×45秒','落地轻盈，手臂充分打开'],['波比跳','3×10','动作连贯，俯卧时腰背平直'],['登山跑','3×30秒','肩膀稳定，膝盖向前顶'],['跳绳','3×3分钟','前脚掌落地，手腕发力'],['快走/慢跑','30分钟','保持能说话的强度，结束后拉伸']]
+};
+function renderPartChips(){
+  var c=document.getElementById('partChips');if(!c)return;
+  var parts=D.fitness.parts||[];
+  c.innerHTML=PARTS.map(function(p){return'<button class="chip'+(parts.indexOf(p)>=0?' on':'')+'" data-action="toggle-part" data-part="'+p+'">'+p+'</button>'}).join('');
+}
+function togglePart(p){var i=D.fitness.parts.indexOf(p);if(i>=0)D.fitness.parts.splice(i,1);else D.fitness.parts.push(p);save();renderPartChips()}
+function genPlan(){
+  if(!D.fitness.parts.length){toast('请先选择要训练的部位');return}
+  var plan=[];
+  D.fitness.parts.forEach(function(p){
+    (PLAN_LIB[p]||[]).forEach(function(a){plan.push({id:genId(),name:a[0],sets:a[1],tip:a[2]})});
+  });
+  D.fitness.plan=plan;save();renderPlan();
+  toast('已生成 '+D.fitness.parts.join('+')+' 训练方案，共 '+plan.length+' 个动作');
+}
+function planItemHTML(item,i){return'<div class="plan-item" data-id="'+item.id+'"><span class="plan-num">'+(i+1)+'</span><input type="text" class="form-input" data-list="fitness.plan" data-id="'+item.id+'" data-field="name" placeholder="动作名称" value="'+esc(item.name)+'"><input type="text" class="form-input" data-list="fitness.plan" data-id="'+item.id+'" data-field="sets" placeholder="组数×次数" value="'+esc(item.sets)+'"><input type="text" class="form-input tip" data-list="fitness.plan" data-id="'+item.id+'" data-field="tip" placeholder="动作要点..." value="'+esc(item.tip)+'"><button class="btn btn-danger btn-sm" data-action="del-plan-item" data-id="'+item.id+'">删除</button></div>'}
+function renderPlan(){var c=document.getElementById('planList');var items=D.fitness.plan;c.innerHTML=items.length?items.map(planItemHTML).join(''):'<div class="empty-state">暂无训练方案<br>在上方选择部位并点「生成训练方案」</div>'}
+function addPlanItem(){var item={id:genId(),name:'',sets:'',tip:''};D.fitness.plan.push(item);save();var c=document.getElementById('planList');if(D.fitness.plan.length===1)c.innerHTML='';c.insertAdjacentHTML('beforeend',planItemHTML(item,D.fitness.plan.length-1));c.lastElementChild.querySelector('.form-input').focus()}
+function delPlanItem(id){D.fitness.plan=D.fitness.plan.filter(function(x){return x.id!==id});save();renderPlan()}
+function fitRecordHTML(r){
+  var p=(r.date||'').split('-');
+  var d=p.length===3?(+p[1])+'月'+(+p[2])+'日':r.date;
+  return'<div class="list-item" data-id="'+r.id+'"><div class="li-head"><b style="font-size:14px">'+esc(d)+'</b><span class="fin-cat">'+esc(r.parts||'')+'</span>'+(r.duration?'<span class="fin-cat" style="background:var(--orange);color:#fff">'+esc(r.duration)+' 分钟</span>':'')+'<div class="li-actions"><button class="btn btn-danger btn-sm" data-action="del-fit-record" data-id="'+r.id+'">删除</button></div></div><div style="font-size:13px;color:var(--text-l)"><b style="color:var(--text)">完成动作：</b>'+esc(r.completed||'—')+'<br><b style="color:var(--text)">实际组数次数：</b>'+esc(r.sets||'—')+'<br><b style="color:var(--text)">身体感受：</b>'+esc(r.feeling||'—')+'</div></div>';
+}
+function renderFitRecords(){var c=document.getElementById('fitRecordsList');var items=D.fitness.records.slice().sort(function(a,b){return(b.date||'').localeCompare(a.date||'')});c.innerHTML=items.length?items.map(fitRecordHTML).join(''):'<div class="empty-state">暂无运动记录<br>填写上方表单并点「保存运动记录」</div>'}
+function addFitRecord(){
+  var date=document.getElementById('fitDate').value;
+  var parts=document.getElementById('fitParts').value;
+  var duration=document.getElementById('fitDuration').value;
+  var sets=document.getElementById('fitSets').value.trim();
+  var completed=document.getElementById('fitCompleted').value.trim();
+  var feeling=document.getElementById('fitFeeling').value.trim();
+  if(!date){toast('请选择日期');return}
+  D.fitness.records.push({id:genId(),date:date,parts:parts,duration:duration,sets:sets,completed:completed,feeling:feeling});
+  save();renderFitRecords();renderFitStats();
+  document.getElementById('fitDuration').value='';document.getElementById('fitSets').value='';document.getElementById('fitCompleted').value='';document.getElementById('fitFeeling').value='';
+  toast('运动记录已保存');
+}
+function delFitRecord(id){D.fitness.records=D.fitness.records.filter(function(x){return x.id!==id});save();renderFitRecords();renderFitStats();renderFitCalendar();renderDayFit()}
+function renderFitStats(){
+  var today=new Date();
+  var dow=(today.getDay()+6)%7;
+  var monday=new Date(today.getFullYear(),today.getMonth(),today.getDate()-dow);
+  var weekStart=monday.getFullYear()+'-'+pad2(monday.getMonth()+1)+'-'+pad2(monday.getDate());
+  var weekCount=0,monthMin=0;
+  D.fitness.records.forEach(function(r){
+    if((r.date||'')>=weekStart)weekCount++;
+    var p=(r.date||'').split('-');
+    if(p.length>=2&&(+p[0])===today.getFullYear()&&(+p[1])===today.getMonth()+1)monthMin+=num(r.duration);
+  });
+  var wc=document.getElementById('fitWeekCount');if(wc)wc.textContent=weekCount+' 次';
+  var mm=document.getElementById('fitMonthMinutes');if(mm)mm.textContent=monthMin>0?(monthMin+' 分钟（约'+(monthMin/60).toFixed(1)+'小时）'):'0 分钟';
+}
+function fitNoteHTML(item){return'<div class="list-item" data-id="'+item.id+'"><div class="li-head"><input type="text" class="form-input" data-list="fitness.notes" data-id="'+item.id+'" data-field="content" placeholder="如：训练前充分热身、下次想试试普拉提..." value="'+esc(item.content)+'"><button class="btn btn-danger btn-sm" data-action="del-fit-note" data-id="'+item.id+'">删除</button></div></div>'}
+function renderFitNotes(){var c=document.getElementById('fitNotesList');var items=D.fitness.notes;c.innerHTML=items.length?items.map(fitNoteHTML).join(''):'<div class="empty-state">暂无备忘</div>'}
+function addFitNote(){var item={id:genId(),content:''};D.fitness.notes.push(item);save();var c=document.getElementById('fitNotesList');if(D.fitness.notes.length===1)c.innerHTML='';c.insertAdjacentHTML('beforeend',fitNoteHTML(item));c.lastElementChild.querySelector('input').focus()}
+function delFitNote(id){D.fitness.notes=D.fitness.notes.filter(function(x){return x.id!==id});save();renderFitNotes()}
+
+/* ---- Render: Travel ---- */
+function renderTravelNeed(){
+  var n=document.getElementById('travelCity');if(n&&!n.value)n.value=D.travel.need.city||'';
+  var b=document.getElementById('travelBudget');if(b&&!b.value)b.value=D.travel.need.budget||'';
+  var d=document.getElementById('travelDays');if(d&&!d.value)d.value=D.travel.need.days||'';
+  var f=document.getElementById('travelFrom');if(f&&!f.value)f.value=D.travel.need.from||'';
+}
+function copyText(text){
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text);return true}
+  }catch(e){}
+  try{
+    var ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.select();var ok=document.execCommand('copy');document.body.removeChild(ta);
+    if(ok)return true;
+  }catch(e2){}
+  return false;
+}
+function genTravelReq(){
+  var city=document.getElementById('travelCity').value.trim();
+  var budget=document.getElementById('travelBudget').value.trim();
+  var days=document.getElementById('travelDays').value.trim();
+  var from=document.getElementById('travelFrom').value.trim();
+  if(!city){toast('请先填写想去的城市');return}
+  if(!budget){toast('请填写预算（元）');return}
+  if(!days){toast('请填写待几天');return}
+  D.travel.need={city:city,budget:budget,days:days,from:from};
+  save();
+  var req='生成旅游攻略：目的地='+city+(from?'，出发地='+from:'')+'，预算='+budget+'元，出行天数='+days+'天';
+  if(copyText(req)){
+    toast('需求已复制，请粘贴到 WorkBuddy 对话中发送，我会生成 3 套攻略');
+  }else{
+    toast('复制失败，请手动复制上方需求发送：'+req);
+  }
+}
+function generatedHTML(item){return'<div class="gen-item" data-id="'+item.id+'"><div class="gen-head"><input type="text" class="form-input" data-list="travel.generated" data-id="'+item.id+'" data-field="name" placeholder="方案名称（如：方案1 · 高性价比省钱版）" value="'+esc(item.name)+'"><div class="gen-actions"><button class="btn btn-primary btn-sm" data-action="adopt-plan" data-id="'+item.id+'"><svg class="icon"><use href="#i-check"/></svg> 选用此方案</button><button class="btn btn-danger btn-sm" data-action="del-generated" data-id="'+item.id+'">删除</button></div></div><textarea class="form-textarea code" data-list="travel.generated" data-id="'+item.id+'" data-field="content" placeholder="攻略完整内容（交通建议 / 每日行程 / 美食推荐 / 住宿参考 / 预算拆分 / 避坑小贴士）...">'+esc(item.content)+'</textarea></div>'}
+function renderGenerated(){var c=document.getElementById('generatedList');var items=D.travel.generated;c.innerHTML=items.length?items.map(generatedHTML).join(''):'<div class="empty-state">暂无攻略方案<br>在对话中发送旅行需求，把生成的攻略粘贴到上方点「解析攻略」</div>'}
+function addGenerated(){var item={id:genId(),name:'',content:''};D.travel.generated.push(item);save();var c=document.getElementById('generatedList');if(D.travel.generated.length===1)c.innerHTML='';c.insertAdjacentHTML('beforeend',generatedHTML(item));c.lastElementChild.querySelector('input').focus()}
+function delGenerated(id){D.travel.generated=D.travel.generated.filter(function(x){return x.id!==id});save();renderGenerated()}
+function parseGenerated(){
+  var ta=document.getElementById('parseInput');
+  var text=(ta.value||'').trim();
+  if(!text){toast('请先粘贴攻略内容');return}
+  var blocks=[];var re=/【([^】]+)】([\s\S]*?)(?=【[^】]+】|$)/g;var m;
+  while((m=re.exec(text))){
+    var name=m[1].trim();var content=(m[2]||'').trim();
+    if(name&&content)blocks.push({name:name,content:content});
+  }
+  if(!blocks.length)blocks.push({name:'方案 · 自定义',content:text});
+  var added=0;
+  blocks.forEach(function(b){
+    D.travel.generated.push({id:genId(),name:b.name,content:b.content});added++;
+  });
+  save();renderGenerated();ta.value='';
+  toast('已解析出 '+added+' 套攻略方案，点「选用此方案」挑你喜欢的');
+}
+function adoptPlan(id){
+  var item=D.travel.generated.find(function(x){return x.id===id});
+  if(!item){toast('未找到该方案');return}
+  D.travel.saved.name=item.name||'';D.travel.saved.content=item.content||'';
+  save();
+  var n=document.querySelector('[data-list="travel.saved"][data-field="name"]');if(n)n.value=D.travel.saved.name;
+  var c=document.querySelector('[data-list="travel.saved"][data-field="content"]');if(c)c.value=D.travel.saved.content;
+  toast('已保存「'+D.travel.saved.name+'」到我的攻略');
+}
+
+/* ---- Reset Today ---- */
+function resetToday(){
+  var t=todayStr();
+  D.schedule.todayPlan=D.schedule.todayPlan.filter(function(x){return taskDate(x)!==t});
+  D.finance.records=D.finance.records.filter(function(r){return r.date!==t});
+  D.fitness.records=D.fitness.records.filter(function(r){return r.date!==t});
+  save();renderCalendar();renderDayTasks();renderRecords();renderFinance();renderFitRecords();renderFitStats();
+  renderFinCalendar();renderDayFin();renderFitCalendar();renderDayFit();
+  toast('今日数据已重置');
+}
+
+/* ---- Export / Import ---- */
+function exportData(){var json=JSON.stringify(D,null,2);var blob=new Blob([json],{type:'application/json'});var url=URL.createObjectURL(blob);var a=document.createElement('a');a.href=url;var d=new Date();a.download='工作台备份_'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'.json';document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);toast('数据已导出')}
+function doImport(){var ta=document.getElementById('importTextarea');var text=ta.value.trim();if(!text){toast('请粘贴JSON数据或选择文件');return}try{var parsed=JSON.parse(text);if(!parsed||typeof parsed!=='object'||!parsed.novel){toast('数据格式不正确');return}D=deepMerge(defaults(),parsed);save();renderAll();toast('数据已导入');ta.value='';document.getElementById('importModal').classList.remove('show')}catch(e){toast('JSON格式错误')}}
+function showModal(id){document.getElementById(id).classList.add('show')}
+function hideModal(id){document.getElementById(id).classList.remove('show')}
+function listItemAt(arr,id){if(Array.isArray(arr))return arr.find(function(x){return x.id===id});return arr}
+function syncSavedInputs(){var n=document.querySelector('[data-list="travel.saved"][data-field="name"]');if(n)n.value=D.travel.saved.name||'';var c=document.querySelector('[data-list="travel.saved"][data-field="content"]');if(c)c.value=D.travel.saved.content||''}
+
+/* ---- Render All ---- */
+function renderAll(){
+  loadFormValues();
+  renderIdeas();renderChars();renderDrafts();renderToWrite();
+  renderCalendar();renderDayTasks();renderPeriodChips();
+  renderFinCalendar();renderDayFin();
+  renderFitCalendar();renderDayFit();
+  fillRecCategory();renderRecords();renderFinance();renderFinNotes();
+  renderPartChips();renderPlan();renderFitRecords();renderFitStats();renderFitNotes();
+  renderTravelNeed();renderGenerated();syncSavedInputs();
+  var rd=document.getElementById('recDate');if(rd&&!rd.value)rd.value=todayStr();
+  var fd=document.getElementById('fitDate');if(fd&&!fd.value)fd.value=todayStr();
+}
+
+/* ---- Event Delegation ---- */
+function setupEvents(){
+  document.addEventListener('click',function(e){
+    var btn=e.target.closest('[data-action]');if(!btn)return;
+    var a=btn.dataset.action,id=btn.dataset.id;
+    switch(a){
+      case'switch-tab':switchTab(btn.dataset.tab);break;
+      case'switch-novel':switchNovel(btn.dataset.sub);break;
+      case'add-idea':addIdea();break;
+      case'del-idea':delIdea(id);break;
+      case'add-char':addChar();break;
+      case'del-char':delChar(id);break;
+      case'add-draft':addDraft();break;
+      case'del-draft':delDraft(id);break;
+      case'add-towrite':addToWrite();break;
+      case'del-towrite':delToWrite(id);break;
+      case'add-task':addTask();break;
+      case'del-task':delTask(id);break;
+      case'cal-prev':calNav(-1);break;
+      case'cal-next':calNav(1);break;
+      case'cal-today':calToday();break;
+      case'cal-select':selectDate(btn.dataset.date);break;
+      case'toggle-period':togglePeriod();break;
+      case'add-period':addPeriodInput();break;
+      case'del-period':delPeriod(btn.dataset.date);break;
+      case'fin-cal-prev':finCalNav(-1);break;
+      case'fin-cal-next':finCalNav(1);break;
+      case'fin-cal-today':finCalToday();break;
+      case'fin-cal-select':finSelectDate(btn.dataset.date);break;
+      case'show-fin-quick':toggleFinQuick();break;
+      case'add-fin-quick':addFinQuick();break;
+      case'fit-cal-prev':fitCalNav(-1);break;
+      case'fit-cal-next':fitCalNav(1);break;
+      case'fit-cal-today':fitCalToday();break;
+      case'fit-cal-select':fitSelectDate(btn.dataset.date);break;
+      case'show-fit-quick':toggleFitQuick();break;
+      case'add-fit-quick':addFitQuick();break;
+      case'fin-prev':finNav(-1);break;
+      case'fin-next':finNav(1);break;
+      case'add-record':addRecord();break;
+      case'del-record':delRecord(id);break;
+      case'add-fin-note':addFinNote();break;
+      case'del-fin-note':delFinNote(id);break;
+      case'toggle-part':togglePart(btn.dataset.part);break;
+      case'gen-plan':genPlan();break;
+      case'add-plan-item':addPlanItem();break;
+      case'del-plan-item':delPlanItem(id);break;
+      case'add-fit-record':addFitRecord();break;
+      case'del-fit-record':delFitRecord(id);break;
+      case'add-fit-note':addFitNote();break;
+      case'del-fit-note':delFitNote(id);break;
+      case'gen-travel-req':genTravelReq();break;
+      case'parse-generated':parseGenerated();break;
+      case'add-generated':addGenerated();break;
+      case'del-generated':delGenerated(id);break;
+      case'adopt-plan':adoptPlan(id);break;
+      case'export':exportData();break;
+      case'show-import':showModal('importModal');break;
+      case'confirm-import':doImport();break;
+      case'cancel-import':hideModal('importModal');break;
+      case'show-reset':showModal('resetModal');break;
+      case'confirm-reset':resetToday();hideModal('resetModal');break;
+      case'cancel-reset':hideModal('resetModal');break;
+    }
+  });
+  document.addEventListener('input',function(e){
+    var t=e.target;
+    if(t.dataset.path){setByPath(D,t.dataset.path,t.value);save()}
+    else if(t.dataset.list&&t.dataset.id&&t.dataset.field){
+      var obj=listItemAt(getByPath(D,t.dataset.list),t.dataset.id);
+      if(obj&&typeof obj==='object'){obj[t.dataset.field]=t.value;save()}
+    }
+  });
+  document.addEventListener('change',function(e){
+    var t=e.target;
+    if(t.type==='checkbox'&&t.dataset.action){
+      if(t.dataset.action==='toggle-towrite')toggleToWrite(t.dataset.id,t.checked);
+      else if(t.dataset.action==='toggle-task')toggleTask(t.dataset.id,t.checked);
+    }else if(t.id==='recType'){fillRecCategory()}
+    else if(t.id==='finQType'){fillQuickCats()}
+    else if(t.dataset.list&&t.dataset.id&&t.dataset.field){
+      var obj=listItemAt(getByPath(D,t.dataset.list),t.dataset.id);
+      if(obj&&typeof obj==='object'){obj[t.dataset.field]=t.value;save()}
+    }
+  });
+  document.getElementById('importFile').addEventListener('change',function(e){
+    var file=e.target.files[0];if(!file)return;
+    var reader=new FileReader();
+    reader.onload=function(ev){document.getElementById('importTextarea').value=ev.target.result};
+    reader.readAsText(file);
+  });
+  document.querySelectorAll('.modal-overlay').forEach(function(m){
+    m.addEventListener('click',function(e){if(e.target===m)m.classList.remove('show')});
+  });
+}
+
+/* ---- Init ---- */
+function init(){
+  load();
+  var d=new Date();CAL.y=d.getFullYear();CAL.m=d.getMonth();CAL.sel=todayStr();
+  CAL_FIN.y=d.getFullYear();CAL_FIN.m=d.getMonth();CAL_FIN.sel=todayStr();
+  CAL_FIT.y=d.getFullYear();CAL_FIT.m=d.getMonth();CAL_FIT.sel=todayStr();
+  FIN.y=d.getFullYear();FIN.m=d.getMonth();
+  renderAll();setupEvents();
+}
+init();
+})();
+</script>
+</body>
+</html>
